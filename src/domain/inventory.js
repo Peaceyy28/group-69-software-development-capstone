@@ -8,6 +8,9 @@ import { DomainError } from './errors.js';
 
 export const MAX_TICKETS_PER_BOOKING = 10;
 
+const DATE_ONLY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+const ISO_DATE_TIME_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})$/i;
+
 // Bookings in these states are holding seats. A cancelled one is not.
 const HOLDS_SEATS = new Set(['pending', 'paid']);
 
@@ -42,8 +45,15 @@ function getTier(store, tierId) {
 }
 
 export function createEvent(store, { title, city, venue = '', startsAt, organizerId }) {
-  const date = new Date(startsAt);
-  if (Number.isNaN(date.getTime())) {
+  const isIsoDate = typeof startsAt === 'string'
+    && (DATE_ONLY_PATTERN.test(startsAt) || ISO_DATE_TIME_PATTERN.test(startsAt));
+  const datePart = isIsoDate ? startsAt.slice(0, 10) : '';
+  const calendarDate = new Date(Date.parse(`${datePart}T00:00:00.000Z`));
+  const hasValidCalendarDate = isIsoDate
+    && Number.isFinite(calendarDate.getTime())
+    && calendarDate.toISOString().slice(0, 10) === datePart;
+  const date = hasValidCalendarDate ? new Date(startsAt) : new Date(Number.NaN);
+  if (!Number.isFinite(date.getTime())) {
     throw new DomainError('VALIDATION', 'startsAt must be a valid date');
   }
   const event = {
@@ -77,6 +87,39 @@ export function addTier(store, eventId, { name, priceCents, capacity }) {
   store.waitlists.set(tier.id, new Queue());
   event.tierIds.push(tier.id);
   return tier;
+}
+
+export function publishEvent(store, eventId) {
+  const event = store.events.get(eventId);
+  if (!event) throw new DomainError('NOT_FOUND', 'Event not found');
+  if (event.tierIds.length === 0) {
+    throw new DomainError('INVALID_STATE', 'An event must have at least one ticket tier before it can be published');
+  }
+  event.status = 'published';
+  return event;
+}
+
+export function listEventSummaries(store, { publishedOnly = true } = {}) {
+  const summaries = [];
+  for (const event of store.events.values()) {
+    if (publishedOnly && event.status !== 'published') continue;
+
+    const tiers = event.tierIds.map((tierId) => {
+      const { id, name, priceCents, capacity, sold } = store.tiers.get(tierId);
+      return { id, name, priceCents, capacity, sold, seatsLeft: capacity - sold };
+    });
+    summaries.push({
+      id: event.id,
+      title: event.title,
+      city: event.city,
+      venue: event.venue,
+      startsAt: event.startsAt,
+      status: event.status,
+      tiers,
+      seatsLeft: tiers.reduce((total, tier) => total + tier.seatsLeft, 0),
+    });
+  }
+  return summaries;
 }
 
 export function seatsLeft(tier) {
