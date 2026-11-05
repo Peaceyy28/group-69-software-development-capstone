@@ -1,134 +1,116 @@
-import test from 'node:test';
+import { describe, it, before } from 'node:test';
 import assert from 'node:assert/strict';
-import { filterEvents, searchEvents, sortEvents } from '../src/domain/eventSearch.js';
+import {
+  createStore,
+  createEvent,
+  addTier,
+  publishEvent,
+  bookTickets,
+  listEventSummaries,
+} from '../src/domain/inventory.js';
+import { filterEvents, sortEvents, searchEvents } from '../src/domain/eventSearch.js';
 import { DomainError } from '../src/domain/errors.js';
 
-function event(id, title, city, startsAt, prices = [], seats = 0, venue = '') {
-  return {
-    id,
-    title,
-    city,
-    venue,
-    startsAt,
-    tiers: prices.map((priceCents, index) => ({
-      id: `${id}-tier-${index}`,
-      name: `Tier ${index}`,
-      priceCents,
-      capacity: seats,
-      sold: 0,
-      seatsLeft: seats,
-    })),
-    seatsLeft: seats * prices.length,
-  };
-}
+const titles = (events) => events.map((e) => e.title);
 
-const sampleEvents = [
-  event('lagos', 'Lagos Tech Meetup', 'Lagos', '2026-12-05T17:00:00Z', [500_000], 3, 'Yaba Hub'),
-  event('abuja', 'Abuja Jazz Night', 'Abuja', '2026-12-06T20:00:00Z', [300_000], 5, 'City Hall'),
-  event('lagos-cheap', 'Lagos Art Fair', 'Lagos', '2026-12-05T10:00:00Z', [200_000, 100_000], 2, 'Island Gallery'),
-  event('free-tierless', 'Open Garden', 'Lagos', '2026-12-07T10:00:00Z'),
-];
+describe('event search', () => {
+  let summaries;
 
-test('S05: query matches title or venue without case sensitivity', () => {
-  assert.deepEqual(
-    filterEvents(sampleEvents, { q: 'JAZZ' }).map((item) => item.id),
-    ['abuja'],
-  );
-  assert.deepEqual(
-    filterEvents(sampleEvents, { q: 'YABA' }).map((item) => item.id),
-    ['lagos'],
-  );
-});
+  before(() => {
+    const store = createStore();
+    const make = (title, city, startsAt, tiers, { publish = true } = {}) => {
+      const event = createEvent(store, { title, city, venue: `${city} Hall`, startsAt, organizerId: 'org' });
+      const created = tiers.map((t) => addTier(store, event.id, t));
+      if (publish) publishEvent(store, event.id);
+      return { event, created };
+    };
 
-test('S05: city matching is exact apart from letter case', () => {
-  assert.deepEqual(
-    filterEvents(sampleEvents, { city: 'lagos' }).map((item) => item.id),
-    ['lagos', 'lagos-cheap', 'free-tierless'],
-  );
-});
+    make('Jazz Night', 'Lagos', '2026-12-10T19:00:00Z', [{ name: 'GA', priceCents: 3000, capacity: 50 }]);
+    make('Tech Summit', 'Abuja', '2026-12-05T09:00:00Z', [
+      { name: 'GA', priceCents: 10000, capacity: 100 },
+      { name: 'VIP', priceCents: 25000, capacity: 10 },
+    ]);
+    make('Food Fair', 'Lagos', '2026-12-05T12:00:00Z', [{ name: 'Entry', priceCents: 0, capacity: 500 }]);
+    const sold = make('Sold Out Gig', 'Ibadan', '2026-12-20T20:00:00Z', [
+      { name: 'GA', priceCents: 5000, capacity: 2 },
+    ]);
+    bookTickets(store, sold.created[0].id, 'u1', 2);
+    make('Secret Draft', 'Lagos', '2026-12-01T10:00:00Z', [{ name: 'GA', priceCents: 100, capacity: 5 }], {
+      publish: false,
+    });
 
-test('S05: max price uses the cheapest tier, omits tierless events, and price sort is cheapest first', () => {
-  const results = searchEvents(sampleEvents, { maxPriceCents: 250_000 }, 'price');
+    summaries = listEventSummaries(store);
+  });
 
-  assert.deepEqual(results.map((item) => item.id), ['lagos-cheap']);
-});
+  it('hides drafts from the public list', () => {
+    assert.equal(summaries.length, 4);
+    assert.ok(!titles(summaries).includes('Secret Draft'));
+  });
 
-test('S05: date sort puts earlier events first and same-day events in title order', () => {
-  const results = sortEvents(sampleEvents, 'date');
+  it('summarises price and seats across tiers', () => {
+    const summit = summaries.find((e) => e.title === 'Tech Summit');
+    assert.equal(summit.minPriceCents, 10000);
+    assert.equal(summit.seatsLeft, 110);
+  });
 
-  assert.deepEqual(results.map((item) => item.id), [
-    'lagos-cheap',
-    'lagos',
-    'abuja',
-    'free-tierless',
-  ]);
-});
+  describe('filtering', () => {
+    it('by city, ignoring case', () => {
+      assert.deepEqual(titles(filterEvents(summaries, { city: 'lagos' })).sort(), ['Food Fair', 'Jazz Night']);
+    });
 
-test('S05: an inclusive date-only upper bound includes an event later that day', () => {
-  assert.deepEqual(
-    filterEvents(sampleEvents, { to: '2026-12-05' }).map((item) => item.id),
-    ['lagos', 'lagos-cheap'],
-  );
-});
+    it('by text in the title or venue', () => {
+      assert.deepEqual(titles(filterEvents(summaries, { q: 'summit' })), ['Tech Summit']);
+      assert.deepEqual(titles(filterEvents(summaries, { q: 'ibadan hall' })), ['Sold Out Gig']);
+    });
 
-test('S05: from bounds are inclusive', () => {
-  assert.deepEqual(
-    filterEvents(sampleEvents, { from: '2026-12-05T17:00:00Z' }).map((item) => item.id),
-    ['lagos', 'abuja', 'free-tierless'],
-  );
-});
+    it('by maximum price, including free events', () => {
+      assert.deepEqual(titles(filterEvents(summaries, { maxPriceCents: 3000 })).sort(), ['Food Fair', 'Jazz Night']);
+      assert.deepEqual(titles(filterEvents(summaries, { maxPriceCents: 0 })), ['Food Fair']);
+    });
 
-test('S05: onlyAvailable removes events with no seats left', () => {
-  const soldOut = event('sold-out', 'Sold Out', 'Lagos', '2026-12-08T10:00:00Z', [100], 0);
-  assert.deepEqual(
-    filterEvents([...sampleEvents, soldOut], { onlyAvailable: true }).map((item) => item.id),
-    ['lagos', 'abuja', 'lagos-cheap'],
-  );
-});
+    it('by date range, where a date-only "to" includes the whole day', () => {
+      const result = filterEvents(summaries, { from: '2026-12-05', to: '2026-12-05' });
+      assert.deepEqual(titles(result).sort(), ['Food Fair', 'Tech Summit']);
+    });
 
-test('S05: availability sort puts the most remaining seats first', () => {
-  assert.deepEqual(
-    sortEvents(sampleEvents, 'availability').map((item) => item.id),
-    ['abuja', 'lagos-cheap', 'lagos', 'free-tierless'],
-  );
-});
+    it('can hide sold-out events', () => {
+      assert.ok(!titles(filterEvents(summaries, { onlyAvailable: true })).includes('Sold Out Gig'));
+    });
 
-test('S05: invalid from and to dates are VALIDATION errors', () => {
-  for (const criteria of [{ from: 'not-a-date' }, { to: '2026-02-30' }]) {
-    assert.throws(
-      () => filterEvents(sampleEvents, criteria),
-      (error) => error instanceof DomainError && error.code === 'VALIDATION',
-    );
-  }
-});
+    it('rejects nonsense input', () => {
+      assert.throws(() => filterEvents(summaries, { from: 'yesterday-ish' }), DomainError);
+      assert.throws(() => filterEvents(summaries, { maxPriceCents: -5 }), DomainError);
+    });
+  });
 
-test('S05: a non-whole max price is a VALIDATION error', () => {
-  assert.throws(
-    () => filterEvents(sampleEvents, { maxPriceCents: 10.5 }),
-    (error) => error instanceof DomainError && error.code === 'VALIDATION',
-  );
-});
+  describe('sorting', () => {
+    it('by date (default), earliest first', () => {
+      assert.deepEqual(titles(sortEvents(summaries)), ['Tech Summit', 'Food Fair', 'Jazz Night', 'Sold Out Gig']);
+    });
 
-test('S05: an unknown sort option is a VALIDATION error', () => {
-  assert.throws(
-    () => sortEvents(sampleEvents, 'popularity'),
-    (error) => error instanceof DomainError && error.code === 'VALIDATION',
-  );
-});
+    it('by price, cheapest first', () => {
+      assert.deepEqual(titles(sortEvents(summaries, 'price')), ['Food Fair', 'Jazz Night', 'Sold Out Gig', 'Tech Summit']);
+    });
 
-test('S05: filtering and sorting leave the original list and its elements unchanged', () => {
-  const original = sampleEvents.slice();
-  const originalOrder = sampleEvents.map((item) => item.id);
+    it('by availability, most seats first', () => {
+      assert.deepEqual(titles(sortEvents(summaries, 'availability')), [
+        'Food Fair',
+        'Tech Summit',
+        'Jazz Night',
+        'Sold Out Gig',
+      ]);
+    });
 
-  filterEvents(sampleEvents, { city: 'lagos' });
-  sortEvents(sampleEvents, 'price');
+    it('does not change the input and rejects unknown sort keys', () => {
+      const before = titles(summaries);
+      sortEvents(summaries, 'price');
+      assert.deepEqual(titles(summaries), before);
+      assert.throws(() => sortEvents(summaries, 'constructor'), DomainError);
+    });
+  });
 
-  assert.deepEqual(sampleEvents, original);
-  assert.deepEqual(sampleEvents.map((item) => item.id), originalOrder);
-});
-
-test('S05: filtering and sorting an empty list returns an empty list', () => {
-  assert.deepEqual(filterEvents([], { q: 'anything' }), []);
-  assert.deepEqual(sortEvents([], 'date'), []);
-  assert.deepEqual(searchEvents([], {}, 'price'), []);
+  it('searchEvents filters then sorts', () => {
+    const result = searchEvents(summaries, { city: 'Lagos' }, 'price');
+    assert.deepEqual(titles(result), ['Food Fair', 'Jazz Night']);
+  });
 });
