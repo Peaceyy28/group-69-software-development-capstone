@@ -1,5 +1,8 @@
 import * as api from '../api.js';
 import { el, clear, formatMoney, formatDate } from '../ui.js';
+import { renderNav } from '../session.js';
+
+renderNav(document.getElementById('nav'));
 
 const form = document.querySelector('#filters');
 const list = document.querySelector('#events');
@@ -19,13 +22,16 @@ function readFilters() {
 }
 
 function card(event) {
-  const prices = event.tiers.map((t) => t.priceCents);
-  const left = event.tiers.reduce((sum, t) => sum + t.seatsLeft, 0);
+  const minPrice = event.minPriceCents ?? (event.tiers ? Math.min(...event.tiers.map((t) => t.priceCents)) : null);
+  const left = event.seatsLeft ?? (event.tiers ? event.tiers.reduce((sum, t) => sum + t.seatsLeft, 0) : 0);
+
   return el('li', { class: 'card' }, [
-    el('h2', {}, [el('a', { href: `/event?id=${encodeURIComponent(event.id)}`, text: event.title })]),
+    el('h2', {}, [el('a', { href: `/event.html?id=${encodeURIComponent(event.id)}`, text: event.title })]),
     el('p', { class: 'meta', text: `${event.city} · ${event.venue}` }),
     el('p', { class: 'meta', text: formatDate(event.startsAt) }),
-    el('p', { class: 'price', text: `From ${formatMoney(Math.min(...prices))}` }),
+    minPrice !== null
+      ? el('p', { class: 'price', text: `From ${formatMoney(minPrice)}` })
+      : el('p', { class: 'meta', text: 'Pricing TBA' }),
     left === 0
       ? el('p', { class: 'badge badge-soldout', text: 'Sold out' })
       : el('p', { class: 'meta', text: `${left} seats left` }),
