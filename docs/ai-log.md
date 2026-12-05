@@ -44,3 +44,15 @@ Every time you give an AI tool a significant prompt, add an entry. Three lines e
 - **Why a lock variable or a second check does not work:** A second check reads the same stale number, because every request can read before any of them writes; checking twice only makes the gap smaller, not gone. A lock variable lives in one Node process, so a second server process (or a script writing to the same database) never sees it, and a forgotten unlock after an error blocks every later booking.
 - **What was wrong (or "nothing"):** If saving the booking failed after the seat was taken, the seat stayed taken forever; added a `releaseSeats` in a `catch`. I checked that the test fails without the fix by putting the Build 4 lines back: all 4 oversell tests failed, then passed again with the fix. Known gap for Build 8: two cancel requests at the same moment could both pass the status check (refunds must release seats exactly once).
 
+## Build 6: Frontend on mock data
+
+- **What I asked:**
+  Build the plain HTML, CSS, and browser ES-module frontend (`public/index.html`, `public/event.html`, `public/css/styles.css`, `public/js/ui.js`, `public/js/mockData.js`, `public/js/api.js`, `public/js/pages/home.js`, `public/js/pages/event.js`) following `README.md`, `docs/user-stories.md`, `docs/build-6.md`, and `docs/api-examples.md`. Enforce `textContent`-only DOM rendering, centralized data access in `api.js`, whole-cent Naira formatting (`₦2,500`), quantity capped at 10 or seats left, disabled sold-out tiers, checkout countdown, declined-card retry handling, and accessible labels/buttons/links.
+
+- **What came back:**
+  A two-page frontend (`index.html` and `event.html`) backed by `mockData.js` and promise-based functions in `api.js` (`listEvents`, `getEvent`, `createBooking`, `pay`), a DOM builder helper `el()` in `ui.js`, page controllers in `home.js` and `event.js`, and styling in `styles.css`.
+
+- **What was wrong and what I changed:**
+  - Verified all screen checks in the browser: browsing 5 events, city filtering (e.g., Ibadan), whole-cent Naira formatting (`₦2,500`–`₦12,000`), sold-out tier badge and disabled button, live checkout hold countdown, and declined mock card error with retry.
+  - Audited `public/js/` with `Select-String` to confirm zero `innerHTML` usage and zero direct `fetch()` calls in page scripts.
+  - Ran `npm test` and confirmed all 141 existing tests across 34 suites still pass. Nothing functional was broken.
