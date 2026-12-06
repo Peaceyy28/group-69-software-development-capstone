@@ -16,18 +16,19 @@ export function openDatabase(path = MEMORY) {
   if (path !== MEMORY) mkdirSync(dirname(path), { recursive: true });
 
   const db = new DatabaseSync(path);
-  // SQLite does not check FOREIGN KEY constraints unless it is asked to.
   db.exec('PRAGMA foreign_keys = ON;');
   if (path !== MEMORY) {
-    // Readers do not block the writer, and a second process waits up to 5 s
-    // for a lock instead of failing at once.
     db.exec('PRAGMA journal_mode = WAL;');
     db.exec('PRAGMA busy_timeout = 5000;');
   }
   db.exec(SCHEMA);
-  // A database made before Build 9 has no password_hash column. CREATE TABLE IF
-  // NOT EXISTS does not change an existing table, so add the column here.
+
   const userColumns = db.prepare('PRAGMA table_info(users)').all().map((column) => column.name);
   if (!userColumns.includes('password_hash')) db.exec('ALTER TABLE users ADD COLUMN password_hash TEXT');
+
+  const bookingColumns = db.prepare('PRAGMA table_info(bookings)').all().map((column) => column.name);
+  if (!bookingColumns.includes('refund_cents')) db.exec('ALTER TABLE bookings ADD COLUMN refund_cents INTEGER');
+  if (!bookingColumns.includes('refund_id')) db.exec('ALTER TABLE bookings ADD COLUMN refund_id TEXT');
+
   return db;
 }
