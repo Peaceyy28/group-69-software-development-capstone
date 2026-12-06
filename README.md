@@ -183,6 +183,7 @@ The server's database lives in `data/ticketing.db` (set `DATABASE_PATH` to use a
 
 | Name | GitHub Handle (if applicable) | Role / Contributions |
 | :--- | :--- | :--- |
-| George Adeh | `@georgeadeh` | Group Lead — Backend API, Build 9 QR Tickets & Check-In, React/MUI Frontend, CI/CD & Documentation |
-| [Member 2 Name] | `@[handle]` or `N/A` | [e.g., Build 5 implementation / Testing / Documentation] |
-| [Member 3 Name] | `@[handle]` or `N/A` | [e.g., QA Testing / UI Review / Presentation] |
+| George Adeh | `@georgeadeh` | Group Lead – Backend API, Build 9 QR Tickets & Check-In, React/MUI Frontend, CI/CD & Documentation |
+| Ayobami Emmanuel Omolusi | `@Ayobamiemmanuel` | Build 8 Refund Policy (S09), Build 9 CI Workflow (S16) & Testing |
+| Oluborode Kehinde Matthew | `N/A` | Project Collaboration, Testing & Review |
+| Oluwanifemi Ojewusi | `N/A` | Project Collaboration, Testing & Review |
