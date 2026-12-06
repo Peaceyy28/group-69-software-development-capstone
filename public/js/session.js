@@ -37,13 +37,16 @@ export function renderNav(container) {
     el('a', { href: '/index.html', text: 'Events' }),
   ];
 
-  if (user) {
+ if (user) {
     navLinks.push(el('a', { href: '/tickets.html', text: 'My tickets' }));
     if (user.role === 'organizer' || user.role === 'staff') {
       navLinks.push(el('a', { href: '/organizer.html', text: 'Organizer' }));
     }
+    if (user.role === 'staff') {
+      navLinks.push(el('a', { href: '/checkin.html', text: 'Check-In' }));
+    }
     navLinks.push(el('span', { class: 'muted', text: `${user.email} (${user.role})` }));
-    navLinks.push(
+      navLinks.push(
       el('button', {
         type: 'button',
         class: 'secondary',

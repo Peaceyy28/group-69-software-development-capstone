@@ -79,9 +79,25 @@ export default function Home() {
 
   return (
     <Stack spacing={3}>
-      <Typography variant="h4" component="h1">
-        Upcoming events
-      </Typography>
+      <Box
+        sx={{
+          background: 'linear-gradient(135deg, #1E3A8A 0%, #1D4ED8 60%, #0284C7 100%)',
+          color: '#FFFFFF',
+          borderRadius: 3,
+          px: { xs: 3, md: 5 },
+          py: { xs: 4, md: 5 },
+        }}
+      >
+        <Typography variant="overline" sx={{ opacity: 0.85, letterSpacing: 1.5, fontWeight: 700 }}>
+          Live Events &amp; Instant QR Tickets
+        </Typography>
+        <Typography variant="h4" component="h1" sx={{ mt: 0.5, mb: 1 }}>
+          Discover your next unforgettable experience
+        </Typography>
+        <Typography sx={{ opacity: 0.9, maxWidth: 600 }}>
+          Browse concerts, festivals, and live shows across Nigeria. Reserve seats in seconds with verified digital QR check-in.
+        </Typography>
+      </Box>
 
       <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} sx={{ alignItems: { md: 'center' } }}>
         <TextField

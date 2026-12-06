@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
-import { Alert, Button, Chip, Divider, Paper, Stack, Typography } from '@mui/material';
+import { Alert, Box, Button, Chip, Divider, Paper, Stack, Typography } from '@mui/material';
 import {
   acceptWaitlistOffer,
   cancelBooking,
@@ -9,6 +9,7 @@ import {
   previewRefund,
 } from '../api/api.js';
 import { formatDate, formatMoney } from '../lib/format.js';
+import { qrToDataUrl } from '../lib/qr.js';
 
 const STATUS_COLOR = {
   paid: 'success',
@@ -33,7 +34,7 @@ export default function MyTickets() {
   const [error, setError] = useState('');
   const [actionError, setActionError] = useState('');
   const [actionSuccess, setActionSuccess] = useState('');
-  const [refundPreview, setRefundPreview] = useState(null); // { reference, refundCents, percent }
+  const [refundPreview, setRefundPreview] = useState(null);
   const [busyRef, setBusyRef] = useState(null);
 
   async function loadAll() {
@@ -79,8 +80,7 @@ export default function MyTickets() {
       setRefundPreview(null);
       setActionSuccess(
         result.status === 'refunded'
-          ? `Booking ${reference} cancelled. Refund: ${formatMoney(result.refundCents ?? 0)}.`
-          : `Booking ${reference} cancelled.`,
+          ? `Booking ${reference} cancelled. Refund: ${formatMoney(result.refundCents ?? 0)}.` : `Booking ${reference} cancelled.`,
       );
       await loadAll();
     } catch (err) {
@@ -186,6 +186,41 @@ export default function MyTickets() {
                   >
                     Cancelling now gives a <strong>{refundPreview.percent}%</strong> refund ({formatMoney(refundPreview.refundCents)}).
                   </Alert>
+                )}
+
+                {b.ticketToken && (b.status === 'paid' || b.status === 'checked_in') && (
+                  <>
+                    <Divider />
+                    <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ alignItems: { sm: 'center' } }}>
+                      <Box
+                        component="img"
+                        src={qrToDataUrl(b.ticketToken, 140)}
+                        alt={`QR code for booking ${b.reference}`}
+                        sx={{ width: 140, height: 140, borderRadius: 1, border: '1px solid #E2E8F0' }}
+                      />
+                      <Stack spacing={1} sx={{ minWidth: 0, flex: 1 }}>
+                        <Typography variant="subtitle2">Digital Entry Pass (Signed QR)</Typography>
+                        <Typography
+                          variant="caption"
+                          color="text.secondary"
+                          sx={{ wordBreak: 'break-all', fontFamily: 'monospace' }}
+                        >
+                          {b.ticketToken}
+                        </Typography>
+                        <Button
+                          size="small"
+                          variant="outlined"
+                          sx={{ alignSelf: 'flex-start' }}
+                          onClick={async () => {
+                            await navigator.clipboard.writeText(b.ticketToken);
+                            setActionSuccess(`Copied ticket code for ${b.reference}`);
+                          }}
+                        >
+                          Copy ticket code
+                        </Button>
+                      </Stack>
+                    </Stack>
+                  </>
                 )}
               </Stack>
             </Paper>
