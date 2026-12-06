@@ -177,3 +177,12 @@ npm run oversell   # 50 people try to book the last seat at the same moment
 `npm run oversell` runs the race twice. The Build 4 way (read the tier, check in JavaScript, then save) lets all 50 bookings through. The Build 5 way takes the seats with one atomic statement, `UPDATE ticket_tiers SET sold = sold + ? WHERE id = ? AND sold + ? <= capacity`, and only the request that changed a row gets the seat: 1 succeeds, 49 get `SOLD_OUT`. `test/oversell.test.js` proves it, and fails if the fix is removed.
 
 The server's database lives in `data/ticketing.db` (set `DATABASE_PATH` to use another file). Delete the `data/` folder to start again. The schema, with its PRIMARY KEY, FOREIGN KEY, UNIQUE and CHECK constraints, is in `src/db/schema.sql`.
+
+
+## Team & Contributions (Group 69)
+
+| Name | GitHub Handle (if applicable) | Role / Contributions |
+| :--- | :--- | :--- |
+| George Adeh | `@georgeadeh` | Group Lead — Backend API, Build 9 QR Tickets & Check-In, React/MUI Frontend, CI/CD & Documentation |
+| [Member 2 Name] | `@[handle]` or `N/A` | [e.g., Build 5 implementation / Testing / Documentation] |
+| [Member 3 Name] | `@[handle]` or `N/A` | [e.g., QA Testing / UI Review / Presentation] |
