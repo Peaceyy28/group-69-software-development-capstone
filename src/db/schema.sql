@@ -54,7 +54,8 @@ CREATE TABLE IF NOT EXISTS bookings (
   paid_at       TEXT,
   cancelled_at  TEXT,
   refund_cents  INTEGER,
-  refund_id     TEXT
+  refund_id     TEXT,
+  checked_in_at TEXT
 );
 
 CREATE INDEX IF NOT EXISTS ticket_tiers_event_id ON ticket_tiers (event_id);

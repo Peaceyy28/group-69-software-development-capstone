@@ -1,3 +1,4 @@
+import { applySecurityHeaders } from './securityHeaders.js';
 import { createReadStream } from 'node:fs';
 import { realpath, stat } from 'node:fs/promises';
 import { createServer } from 'node:http';
@@ -41,6 +42,12 @@ const STATUS_BY_CODE = {
   NOT_SOLD_OUT: 409,
   ALREADY_ON_WAITLIST: 409,
   OFFER_EXPIRED: 409,
+  INVALID: 400,
+  WRONG_EVENT: 409,
+  BOOKING_CANCELLED: 409,
+  BOOKING_UNPAID: 409,
+  DUPLICATE_SCAN: 409,
+  RATE_LIMITED: 429,
 };
 
 function sendJson(response, status, body) {
@@ -133,6 +140,7 @@ export function createAppServer({ router = new Router(), publicDirectory = DEFAU
 
   return createServer(async (request, response) => {
     try {
+      applySecurityHeaders(response);
       const url = new URL(request.url, 'http://localhost');
       const route = router.match(request.method ?? 'GET', url.pathname);
       const body = await readJsonBody(request);

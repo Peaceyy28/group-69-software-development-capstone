@@ -127,3 +127,49 @@ All **201 tests across 46 suites** pass with **0 failures** (runtime ~4.6s):
   * Signed up a second attendee and joined the waitlist from the sold-out tier card.
   * Cancelled the paid booking as Attendee 1 after confirming the **100% refund (₦100,000)** preview; status updated to `refunded`.
   * Verified Attendee 2 immediately received an `offered` waitlist entry with a 15-minute expiry, clicked **Accept offer**, and received pending booking `UFK2QP5B`.
+
+
+  # Build 9 Log — QR Ticket Check-In, Rate Limiting & Security Hardening
+
+**Date:** December 6, 2026  
+**Project:** Event Ticketing and Booking System  
+**Status:** Complete (206/206 tests passing)
+
+---
+
+## Overview
+
+Build 9 adds signed QR ticket tokens, an atomic staff check-in flow, sliding-window rate limiting on sensitive endpoints, and HTTP security headers across all responses.
+
+---
+
+## Changes Implemented
+
+### 1. Database Schema & SQLite Repository
+* **`src/db/schema.sql`**:
+  * Added `'checked_in'` to the `bookings.status` `CHECK` constraint.
+  * Added `checked_in_at TEXT` to the `bookings` table.
+  * Removed duplicate `refund_cents` and `refund_id` column definitions.
+* **`src/db/connection.js`**:
+  * Added migration support for `checked_in_at` on existing databases.
+* **`src/repositories/sqlite.js`**:
+  * Mapped `checked_in_at` to `checkedInAt` in `toBooking`.
+  * Added `checkInBookingAtomic(reference, checkedInAt)` using a conditional update (`WHERE reference = ? AND status = 'paid'`) to guarantee a ticket can only be checked in once under concurrent requests.
+
+### 2. Ticket Signing & Check-In Service
+* **`src/lib/ticketToken.js`**:
+  * Implemented `signTicketToken` and `verifyTicketToken` using HMAC-SHA256, base64url encoding, and `crypto.timingSafeEqual` to prevent forgery and timing attacks.
+* **`src/services/bookingService.js`**:
+  * Updated `createBookingService` to accept `ticketSecret` and expose a `formatBooking` helper.
+  * Attached signed `ticketToken` values to public booking responses when `status` is `'paid'` or `'checked_in'`.
+* **`src/services/checkinService.js`**:
+  * Implemented `createCheckinService` to verify QR tokens and enforce check-in rules:
+    * `INVALID` (400): forged/tampered token or unknown booking.
+    * `WRONG_EVENT` (409): ticket belongs to a different event.
+    * `BOOKING_CANCELLED` (409): booking is `cancelled` or `refunded`.
+    * `BOOKING_UNPAID` (409): booking is still `pending`.
+    * `DUPLICATE_SCAN` (409): ticket has already been checked in.
+
+### 3. Rate Limiting & Security Headers
+* **`src/lib/rateLimit.js`**:
+  * Implemented `createRateLimiter` (sliding-window per-IP limiter) throwing `RATE_LIMITED` (HTTP 42
