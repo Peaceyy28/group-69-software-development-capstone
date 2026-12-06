@@ -9,10 +9,11 @@
 const copy = (record) => (record === undefined ? undefined : structuredClone(record));
 
 export function createMemoryRepository() {
-  const users = new Map(); // userId -> user
-  const events = new Map(); // eventId -> event
-  const tiers = new Map(); // tierId -> tier
-  const bookings = new Map(); // reference -> booking  (O(1) lookup by reference)
+  const users = new Map();
+  const events = new Map();
+  const tiers = new Map();
+  const bookings = new Map();
+  const waitlist = new Map();
 
   return {
     async insertUser(user) {
@@ -62,9 +63,6 @@ export function createMemoryRepository() {
       return [...tiers.values()].filter((tier) => tier.eventId === eventId).map(copy);
     },
 
-    // The same contract as sqlite.js: check and take the seats in one step.
-    // There is no `await` between the check and the change, and JavaScript
-    // runs one piece of code at a time, so no other request can get in between.
     async reserveSeats(tierId, quantity) {
       const tier = tiers.get(tierId);
       if (!tier || tier.sold + quantity > tier.capacity) return false;
@@ -86,12 +84,59 @@ export function createMemoryRepository() {
       return copy(bookings.get(reference));
     },
     async listBookingsForUser(userId) {
-      // Newest first, the same order as sqlite.js.
       return [...bookings.values()].filter((booking) => booking.userId === userId).reverse().map(copy);
+    },
+    async listExpiredPendingBookings(cutoffIso) {
+      return [...bookings.values()]
+        .filter((b) => b.status === 'pending' && b.createdAt <= cutoffIso)
+        .map(copy);
     },
     async updateBooking(booking) {
       bookings.set(booking.reference, copy(booking));
       return copy(booking);
+    },
+    async transitionBookingStatus(reference, expectedStatus, updates) {
+      const booking = bookings.get(reference);
+      if (!booking || booking.status !== expectedStatus) return null;
+      const updated = { ...booking, ...updates };
+      bookings.set(reference, updated);
+      return copy(updated);
+    },
+
+    async insertWaitlistEntry(entry) {
+      waitlist.set(entry.id, copy(entry));
+      return copy(entry);
+    },
+    async findWaitlistEntry(id) {
+      return copy(waitlist.get(id));
+    },
+    async findActiveWaitlistEntry(tierId, userId) {
+      return copy(
+        [...waitlist.values()].find(
+          (e) => e.tierId === tierId && e.userId === userId && (e.status === 'waiting' || e.status === 'offered'),
+        ),
+      );
+    },
+    async nextWaitingEntry(tierId) {
+      return copy([...waitlist.values()].find((e) => e.tierId === tierId && e.status === 'waiting'));
+    },
+    async listWaitlistForUser(userId) {
+      return [...waitlist.values()].filter((e) => e.userId === userId).reverse().map(copy);
+    },
+    async listWaitlistForTier(tierId) {
+      return [...waitlist.values()].filter((e) => e.tierId === tierId).map(copy);
+    },
+    async listExpiredOffers(nowIso) {
+      return [...waitlist.values()]
+        .filter((e) => e.status === 'offered' && e.offerExpiresAt <= nowIso)
+        .map(copy);
+    },
+    async transitionWaitlistStatus(id, expectedStatus, updates) {
+      const entry = waitlist.get(id);
+      if (!entry || entry.status !== expectedStatus) return null;
+      const updated = { ...entry, ...updates };
+      waitlist.set(id, updated);
+      return copy(updated);
     },
 
     close() {},

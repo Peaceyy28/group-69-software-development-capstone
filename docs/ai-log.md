@@ -44,3 +44,86 @@ Every time you give an AI tool a significant prompt, add an entry. Three lines e
 - **Why a lock variable or a second check does not work:** A second check reads the same stale number, because every request can read before any of them writes; checking twice only makes the gap smaller, not gone. A lock variable lives in one Node process, so a second server process (or a script writing to the same database) never sees it, and a forgotten unlock after an error blocks every later booking.
 - **What was wrong (or "nothing"):** If saving the booking failed after the seat was taken, the seat stayed taken forever; added a `releaseSeats` in a `catch`. I checked that the test fails without the fix by putting the Build 4 lines back: all 4 oversell tests failed, then passed again with the fix. Known gap for Build 8: two cancel requests at the same moment could both pass the status check (refunds must release seats exactly once).
 
+## Build 6: Frontend on mock data
+
+- **What I asked:**
+  Build the plain HTML, CSS, and browser ES-module frontend (`public/index.html`, `public/event.html`, `public/css/styles.css`, `public/js/ui.js`, `public/js/mockData.js`, `public/js/api.js`, `public/js/pages/home.js`, `public/js/pages/event.js`) following `README.md`, `docs/user-stories.md`, `docs/build-6.md`, and `docs/api-examples.md`. Enforce `textContent`-only DOM rendering, centralized data access in `api.js`, whole-cent Naira formatting (`₦2,500`), quantity capped at 10 or seats left, disabled sold-out tiers, checkout countdown, declined-card retry handling, and accessible labels/buttons/links.
+
+- **What came back:**
+  A two-page frontend (`index.html` and `event.html`) backed by `mockData.js` and promise-based functions in `api.js` (`listEvents`, `getEvent`, `createBooking`, `pay`), a DOM builder helper `el()` in `ui.js`, page controllers in `home.js` and `event.js`, and styling in `styles.css`.
+
+- **What was wrong and what I changed:**
+  - Verified all screen checks in the browser: browsing 5 events, city filtering (e.g., Ibadan), whole-cent Naira formatting (`₦2,500`–`₦12,000`), sold-out tier badge and disabled button, live checkout hold countdown, and declined mock card error with retry.
+  - Audited `public/js/` with `Select-String` to confirm zero `innerHTML` usage and zero direct `fetch()` calls in page scripts.
+  - Ran `npm test` and confirmed all 141 existing tests across 34 suites still pass. Nothing functional was broken.
+
+
+  # Build 7 Log — Authentication, Organizer Dashboard & Attendee Booking Flow
+
+- **Branch:** `build-7` (pushed to `origin/build-7`)
+- **Status:** Completed & verified end-to-end
+
+## Implemented & Verified
+
+- **Role-Based Auth & Session State:** Verified Organizer and Attendee signup/login flows using JWT/session storage and dynamic navigation (`renderNav`).
+- **Organizer Flow:** Created and published a live event (**Canada Carnival Live in Nigeria**, Lagos · Row Park Yaba, 50 seats, ₦5,000 General tier).
+- **Live Events Feed:** Connected `index.html` to `GET /api/events` (replacing hardcoded mock data) and confirmed live seat-count deduction (`50` → `49` seats left after booking).
+- **Attendee Booking & Payment:** Completed ticket selection, checkout, and payment confirmation (`tok_success`, Reference `4L6Y3J3T`, Paid ₦5,000).
+- **My Tickets & Cancellation Guard:** Verified paid bookings render on `tickets.html` and confirmed backend validation blocks cancellation of paid bookings (`"Only unpaid bookings can be cancelled for now"`).
+
+## Fixes Applied
+
+- **`public/js/pages/login.js`:** Fixed missing `name` parameter on the signup payload.
+- **`public/js/pages/home.js`:** Updated `card(event)` to read `minPriceCents` and `seatsLeft` directly from the live `GET /api/events` response instead of expecting a mock `event.tiers` array, and pointed event links to `/event.html?id=...`.
+
+## Next Step
+
+- Branch `build-8` off `build-7` (`git checkout -b build-8`) and begin Build 8.
+
+
+# Build 8 Log — Refunds, Booking Expiry, Waitlist & UI Integration
+
+**Date:** December 6, 2026
+
+## What Was Built
+
+* **Refund Policy & Paid Cancellations**
+  * Implemented tiered refund calculation in `src/domain/refundPolicy.js`: 100% refund at $\ge 7$ days before event start, 50% (floored) at $\ge 2$ days, 0% under 2 days, and `EVENT_STARTED` error at or after start time.
+  * Added `GET /api/bookings/:reference/refund-preview` and updated `POST /api/bookings/:reference/cancel` to refund paid bookings with compare-and-set concurrency protection against double-refunds.
+* **Booking Expiry & Maintenance Job**
+  * Enforced 15-minute unpaid booking holds with an injectable clock (`src/lib/clock.js`).
+  * Scheduled a background maintenance job via `setInterval` in `src/server.js` to expire overdue pending bookings, release their seats, and block late payment (`BOOKING_EXPIRED`).
+* **FIFO Waitlist**
+  * Added `waitlist_entries` table and unified Memory/SQLite repository methods.
+  * Added `POST /api/waitlist`, `GET /api/waitlist`, and `POST /api/waitlist/:id/accept`.
+  * Freed seats from cancellations or expirations automatically trigger a 15-minute `offered` entry for the next attendee in FIFO order; unaccepted offers expire (`OFFER_EXPIRED`) and cascade to the next user.
+* **Database & Schema**
+  * Configured SQLite with `PRAGMA journal_mode = WAL` and `busy_timeout = 5000` in `src/db/connection.js`, and added `refund_cents` and `refund_id` columns to `bookings`.
+* **React Frontend (`event-ui/`)**
+  * Updated `src/api/api.js` with the 15-minute hold duration and refund/waitlist endpoints.
+  * Updated `src/pages/EventPage.jsx` to display a **Sold-out tiers — Join the waitlist** card when `seatsLeft === 0`.
+  * Updated `src/pages/MyTickets.jsx` with a **Cancel** flow showing live refund previews, refunded amount badges, and a **My waitlist** section with an **Accept offer** action.
+
+---
+
+## Automated Tests (`npm test`)
+
+All **201 tests across 46 suites** pass with **0 failures** (runtime ~4.6s):
+
+* **Builds 1–7 Regression Suite (194 tests):** All existing unit, API, auth, oversell, and SQLite repository/constraint tests pass, with `test/api.test.js` updated to assert paid cancellation + refund behavior instead of the Build 7 placeholder.
+* **Build 8 Unit & Integration Suite (`test/build8.test.js` — 7 tests):**
+  * `refundPolicy`: verifies 100% boundary (exact 7 days), 50% boundary with floor rounding (exact 2 days), 0% under 2 days, and `EVENT_STARTED` error at event start.
+  * **Refunds & Concurrency:** verifies 50% refund preview, paid cancellation execution, and concurrent double-cancel protection (one `200`, one `409`, exactly 1 gateway refund call).
+  * **Booking Expiry:** advances fake clock 16 minutes, runs `maintenanceJob.run()`, verifies 1 booking expired, confirms late payment fails with `409 BOOKING_EXPIRED`, and confirms seats are released.
+  * **Waitlist FIFO & Cascade:** fills capacity, queues two attendees in order, cancels the booking to offer the seat to user 1, advances clock 16 minutes to expire user 1's offer (`409 OFFER_EXPIRED`), and verifies user 2 accepts the cascaded offer into a `pending` booking.
+
+---
+
+## Build & End-to-End Verification
+
+* **Frontend Production Build:** `npm run build` in `event-ui/` compiled 947 modules cleanly in 4.98s.
+* **Live Browser E2E (`http://localhost:5173/` + backend on port `3000`):**
+  * Booked and paid for the last VVIP seat on **Jaz Night** (`2BYVHYHD`), flipping the event to **Sold out**.
+  * Signed up a second attendee and joined the waitlist from the sold-out tier card.
+  * Cancelled the paid booking as Attendee 1 after confirming the **100% refund (₦100,000)** preview; status updated to `refunded`.
+  * Verified Attendee 2 immediately received an `offered` waitlist entry with a 15-minute expiry, clicked **Accept offer**, and received pending booking `UFK2QP5B`.

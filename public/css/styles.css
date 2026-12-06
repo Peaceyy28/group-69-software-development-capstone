@@ -59,3 +59,11 @@ button:disabled { background: var(--line); border-color: var(--line); color: var
 #checkout { margin-top: 24px; border-color: var(--green); }
 #checkout:empty { display: none; }
 .countdown { font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+
+.site-header { display: flex; justify-content: space-between; align-items: center; padding: 0.75rem 1.5rem; background: #161a1c; color: #fff; }
+.site-header a { color: #fff; text-decoration: none; font-weight: 600; }
+.nav-bar { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; }
+.field { display: flex; flex-direction: column; gap: 0.25rem; margin-bottom: 0.75rem; max-width: 24rem; }
+.error { color: #b3261e; font-weight: 600; }
+.tier-form { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid #ddd; }
