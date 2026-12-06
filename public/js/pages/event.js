@@ -1,5 +1,8 @@
 import * as api from '../api.js';
 import { el, clear, formatMoney, formatDate, formatCountdown } from '../ui.js';
+import { renderNav } from '../session.js';
+
+renderNav(document.getElementById('nav'));
 
 const page = document.querySelector('#page');
 const eventId = new URLSearchParams(location.search).get('id');
