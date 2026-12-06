@@ -24,15 +24,20 @@ function searchCriteria(query) {
   };
 }
 
-export function registerApiRoutes(router, { eventService, bookingService, waitlistService, authService, authSecret, now }) {
+export function registerApiRoutes(router, { eventService, bookingService, waitlistService, authService, checkinService, authSecret, now, loginLimiter, checkinLimiter }) {
   const { optionalUser, requireUser, requireRole } = createGuards({ authSecret, now });
+const clientIp = (request) => request.socket?.remoteAddress || 'unknown';
 
   router.get('/openapi.json', () => ({ status: 200, body: openApiDocument }));
 
   // --- Accounts: anyone can reach these two ---
   router.post('/api/auth/signup', async ({ body }) => ({ status: 201, body: await authService.signup(body) }));
-  router.post('/api/auth/login', async ({ body }) => ({ status: 200, body: await authService.login(body) }));
-  router.get('/api/auth/me', async ({ request }) => ({
+  router.post('/api/auth/login', async ({ request, body }) => {
+    loginLimiter?.check(clientIp(request));
+    return { status: 200, body: await authService.login(body) };
+  });
+
+    router.get('/api/auth/me', async ({ request }) => ({
     status: 200,
     body: await authService.me(requireUser(request).id),
   }));
@@ -123,6 +128,13 @@ router.get('/api/bookings/:reference/refund-preview', async ({ request, params }
     status: 201,
     body: await waitlistService.acceptOffer(requireRole(request, 'attendee').id, params.id),
   }));
+
+  // --- Check-in: staff only ---
+router.post('/api/checkin', async ({ request, body }) => {
+  checkinLimiter?.check(clientIp(request));
+  requireRole(request, 'staff');
+  return { status: 200, body: await checkinService.checkIn(body) };
+});
 
   return router;
 }
