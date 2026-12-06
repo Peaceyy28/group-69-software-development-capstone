@@ -137,3 +137,11 @@ export function cancelBooking(reference) {
     method: 'POST',
   });
 }
+
+// --- Staff Check-In ---
+export function checkIn({ eventId, token }) {
+  return request('/api/checkin', {
+    method: 'POST',
+    body: { eventId, token },
+  });
+}

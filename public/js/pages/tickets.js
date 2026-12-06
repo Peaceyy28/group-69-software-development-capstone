@@ -1,6 +1,7 @@
 import { listMyBookings, cancelBooking } from '../api.js';
 import { getUser, renderNav } from '../session.js';
 import { el, clear, formatMoney } from '../ui.js';
+import { qrToDataUrl } from '../qr.js';
 
 renderNav(document.getElementById('nav'));
 
@@ -35,10 +36,32 @@ async function loadBookings() {
     showStatus(`${bookings.length} booking(s) found.`);
     for (const booking of bookings) {
       const canCancel = booking.status === 'pending' || booking.status === 'paid';
+      const qrBlock = booking.ticketToken
+        ? el('div', { class: 'qr-block' }, [
+            el('img', {
+              src: qrToDataUrl(booking.ticketToken),
+              alt: `QR code for booking ${booking.reference}`,
+              width: 180,
+              height: 180,
+            }),
+            el('p', { class: 'muted', text: booking.ticketToken }),
+            el('button', {
+              type: 'button',
+              class: 'secondary',
+              text: 'Copy ticket code',
+              onclick: async () => {
+                await navigator.clipboard.writeText(booking.ticketToken);
+                showStatus(`Copied ticket code for ${booking.reference}`);
+              },
+            }),
+          ])
+        : null;
+
       const card = el('article', { class: 'card' }, [
         el('h2', { text: `Reference: ${booking.reference}` }),
         el('p', { text: `Status: ${booking.status}` }),
         el('p', { text: `Quantity: ${booking.quantity} · Total: ${formatMoney(booking.amountCents)}` }),
+        qrBlock,
         canCancel && el('button', {
           type: 'button',
           class: 'secondary',
