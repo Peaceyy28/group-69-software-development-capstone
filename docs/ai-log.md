@@ -82,7 +82,6 @@ Every time you give an AI tool a significant prompt, add an entry. Three lines e
 
 
 # Build 8 Log — Refunds, Booking Expiry, Waitlist & UI Integration
-
 **Date:** December 6, 2026
 
 ## What Was Built
@@ -129,7 +128,7 @@ All **201 tests across 46 suites** pass with **0 failures** (runtime ~4.6s):
   * Verified Attendee 2 immediately received an `offered` waitlist entry with a 15-minute expiry, clicked **Accept offer**, and received pending booking `UFK2QP5B`.
 
 
-  # Build 9 Log — QR Ticket Check-In, Rate Limiting & Security Hardening
+# Build 9 Log — QR Ticket Check-In, Rate Limiting & Security Hardening
 
 **Date:** December 6, 2026  
 **Project:** Event Ticketing and Booking System  
