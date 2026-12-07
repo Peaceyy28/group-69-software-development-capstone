@@ -11,8 +11,10 @@ let countdownTimer = null;
 function showError(message) {
   clear(page);
   page.append(
-    el('p', { role: 'alert', class: 'error', text: message }),
-    el('p', {}, [el('a', { href: '/index.html', text: 'Back to all events' })]),
+    el('a', { href: '/index.html', class: 'breadcrumb', text: '← Back to all events' }),
+    el('section', { class: 'card' }, [
+      el('p', { role: 'alert', class: 'error', text: message }),
+    ]),
   );
 }
 
@@ -40,12 +42,19 @@ async function showEvent(notice) {
   document.title = `${event.title} · Event Ticketing`;
   clear(page);
   page.append(
-    el('h1', { text: event.title }),
-    el('p', { class: 'meta', text: `${event.city} · ${event.venue}` }),
-    el('p', { class: 'meta', text: formatDate(event.startsAt) }),
-    el('p', { role: 'alert', class: 'error', id: 'notice', text: notice ?? '' }),
-    el('h2', { text: 'Tickets' }),
-    el('ul', { class: 'tier-list' }, event.tiers.map((tier) => tierRow(event, tier))),
+    el('a', { href: '/index.html', class: 'breadcrumb', text: '← Back to all events' }),
+    el('section', { class: 'card event-hero' }, [
+      el('h1', { text: event.title }),
+      el('div', { class: 'meta-row' }, [
+        el('span', { text: `${event.city} · ${event.venue}` }),
+        el('span', { text: formatDate(event.startsAt) }),
+      ]),
+    ]),
+    notice ? el('p', { role: 'alert', class: 'error', id: 'notice', text: notice }) : null,
+    el('section', {}, [
+      el('h2', { text: 'Select tickets' }),
+      el('ul', { class: 'tier-list' }, event.tiers.map((tier) => tierRow(event, tier))),
+    ]),
     el('section', { id: 'checkout', 'aria-live': 'polite' }),
   );
 }
@@ -68,7 +77,7 @@ function tierRow(event, tier) {
   const button = el('button', {
     type: 'submit',
     class: soldOut ? 'secondary' : 'primary',
-    text: soldOut ? 'Join waitlist' : 'Book',
+    text: soldOut ? 'Join waitlist' : 'Book tickets',
   });
 
   const form = el('form', { class: 'tier-form' }, [
@@ -137,12 +146,14 @@ function tierRow(event, tier) {
   });
 
   return el('li', { class: 'tier' }, [
-    el('div', { class: 'tier-info' }, [
-      el('h3', { text: tier.name }),
-      el('p', { class: 'price', text: formatMoney(tier.priceCents) }),
+    el('div', { class: 'tier-top' }, [
+      el('div', {}, [
+        el('h3', { text: tier.name }),
+        el('p', { class: 'price', text: formatMoney(tier.priceCents) }),
+      ]),
       soldOut
-        ? el('p', { class: 'badge badge-soldout', text: 'Sold out' })
-        : el('p', { class: 'meta', text: `${tier.seatsLeft} seats left` }),
+        ? el('span', { class: 'badge badge-soldout', text: 'Sold out' })
+        : el('span', { class: 'badge badge-seats', text: `${tier.seatsLeft} seats left` }),
     ]),
     form,
     message,
@@ -211,7 +222,7 @@ function showCheckout(event, tier, booking) {
     el('h2', { text: 'Checkout' }),
     el('p', { text: `${booking.quantity} × ${tier.name} for ${event.title}` }),
     el('p', { class: 'price', text: `Total ${formatMoney(booking.amountCents)}` }),
-    el('p', { class: 'meta', text: `Booking reference ${booking.reference}` }),
+    el('p', { class: 'meta', text: `Booking reference: ${booking.reference}` }),
     timer,
     form,
     errorBox,
@@ -222,12 +233,18 @@ function showCheckout(event, tier, booking) {
 function showConfirmation(event, tier, booking) {
   clear(page);
   page.append(
-    el('h1', { text: 'You are booked' }),
-    el('p', { text: `${booking.quantity} × ${tier.name} for ${event.title}` }),
-    el('p', { class: 'price', text: `Paid ${formatMoney(booking.amountCents)}` }),
-    el('p', { text: `Reference: ${booking.reference}` }),
-    el('p', {}, [el('a', { href: '/tickets.html', text: 'View my QR tickets' })]),
-    el('p', {}, [el('a', { href: '/index.html', text: 'Back to all events' })]),
+    el('a', { href: '/index.html', class: 'breadcrumb', text: '← Back to all events' }),
+    el('section', { class: 'card event-hero' }, [
+      el('span', { class: 'badge badge-paid', text: 'Confirmed' }),
+      el('h1', { text: 'You are booked!' }),
+      el('p', { text: `${booking.quantity} × ${tier.name} for ${event.title}` }),
+      el('p', { class: 'price', text: `Paid ${formatMoney(booking.amountCents)}` }),
+      el('p', { class: 'meta', text: `Reference: ${booking.reference}` }),
+      el('div', { class: 'btn-row' }, [
+        el('a', { href: '/tickets.html', text: 'View my QR tickets' }),
+        el('a', { href: '/index.html', text: 'Browse more events' }),
+      ]),
+    ]),
   );
 }
 

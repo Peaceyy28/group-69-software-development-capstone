@@ -25,16 +25,20 @@ function card(event) {
   const minPrice = event.minPriceCents ?? (event.tiers ? Math.min(...event.tiers.map((t) => t.priceCents)) : null);
   const left = event.seatsLeft ?? (event.tiers ? event.tiers.reduce((sum, t) => sum + t.seatsLeft, 0) : 0);
 
-  return el('li', { class: 'card' }, [
-    el('h2', {}, [el('a', { href: `/event.html?id=${encodeURIComponent(event.id)}`, text: event.title })]),
-    el('p', { class: 'meta', text: `${event.city} · ${event.venue}` }),
-    el('p', { class: 'meta', text: formatDate(event.startsAt) }),
-    minPrice !== null
-      ? el('p', { class: 'price', text: `From ${formatMoney(minPrice)}` })
-      : el('p', { class: 'meta', text: 'Pricing TBA' }),
-    left === 0
-      ? el('p', { class: 'badge badge-soldout', text: 'Sold out' })
-      : el('p', { class: 'meta', text: `${left} seats left` }),
+  return el('li', { class: 'card event-card' }, [
+    el('div', {}, [
+      el('h2', {}, [el('a', { href: `/event.html?id=${encodeURIComponent(event.id)}`, text: event.title })]),
+      el('p', { class: 'meta', text: `${event.city} · ${event.venue}` }),
+      el('p', { class: 'meta', text: formatDate(event.startsAt) }),
+    ]),
+    el('div', { class: 'event-card-footer' }, [
+      minPrice !== null
+        ? el('p', { class: 'price', text: `From ${formatMoney(minPrice)}` })
+        : el('p', { class: 'meta', text: 'Pricing TBA' }),
+      left === 0
+        ? el('span', { class: 'badge badge-soldout', text: 'Sold out' })
+        : el('span', { class: 'badge badge-seats', text: `${left} left` }),
+    ]),
   ]);
 }
 

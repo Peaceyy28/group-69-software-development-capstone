@@ -41,27 +41,36 @@ export function loginUrl(nextPath = `${window.location.pathname}${window.locatio
   return `/login.html?next=${encodeURIComponent(nextPath)}`;
 }
 
-// Renders a consistent top navigation bar using textContent-only DOM nodes.
+function isCurrentPage(href) {
+  const path = window.location.pathname;
+  if (href === '/index.html') return path === '/' || path === '/index.html';
+  return path === href || path === href.replace(/\.html$/, '');
+}
+
+function navLink(href, text) {
+  const props = { href, text };
+  if (isCurrentPage(href)) props['aria-current'] = 'page';
+  return el('a', props);
+}
+
+// Renders a clean, role-appropriate top navigation bar (no developer clutter).
 export function renderNav(container) {
   if (!container) return;
   clear(container);
 
   const user = getUser();
-  const navLinks = [
-    el('a', { href: '/index.html', text: 'Events' }),
-  ];
+  const navLinks = [navLink('/index.html', 'Events')];
 
   if (user) {
     if (user.role === 'attendee') {
-      navLinks.push(el('a', { href: '/tickets.html', text: 'My tickets' }));
+      navLinks.push(navLink('/tickets.html', 'My tickets'));
     } else if (user.role === 'organizer') {
-      navLinks.push(el('a', { href: '/organizer.html', text: 'My events' }));
+      navLinks.push(navLink('/organizer.html', 'My events'));
     } else if (user.role === 'staff') {
-      navLinks.push(el('a', { href: '/checkin.html', text: 'Check-In' }));
+      navLinks.push(navLink('/checkin.html', 'Check-In'));
     }
 
-    navLinks.push(el('a', { href: '/docs', text: 'API docs' }));
-    navLinks.push(el('span', { class: 'muted', text: `${user.name || user.email} (${user.role})` }));
+    navLinks.push(el('span', { class: 'user-pill', text: `${user.name || user.email} · ${user.role}` }));
     navLinks.push(
       el('button', {
         type: 'button',
@@ -74,12 +83,24 @@ export function renderNav(container) {
       })
     );
   } else {
-    navLinks.push(el('a', { href: '/docs', text: 'API docs' }));
-    navLinks.push(el('a', { href: loginUrl(), text: 'Log in / Sign up' }));
+    navLinks.push(navLink(loginUrl(), 'Log in / Sign up'));
   }
 
   container.append(
     el('nav', { class: 'nav-bar', 'aria-label': 'Main navigation' }, navLinks)
+  );
+  ensureFooter();
+}
+
+function ensureFooter() {
+  if (document.querySelector('.site-footer')) return;
+  document.body.append(
+    el('footer', { class: 'site-footer' }, [
+      el('div', { class: 'site-footer-inner' }, [
+        el('span', { text: 'Event Ticketing · Group 69 Capstone' }),
+        el('a', { href: '/docs', text: 'Developer API Docs' }),
+      ]),
+    ])
   );
 }
 
