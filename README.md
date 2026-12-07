@@ -187,3 +187,22 @@ The server's database lives in `data/ticketing.db` (set `DATABASE_PATH` to use a
 | Ayobami Emmanuel Omolusi | `@Ayobamiemmanuel` | Build 8 Refund Policy (S09), Build 9 CI Workflow (S16) & Testing |
 | Oluborode Kehinde Matthew | `N/A` | Project Collaboration, Testing & Review |
 | Oluwanifemi Ojewusi | `N/A` | Project Collaboration, Testing & Review |
+
+### Other Assigned Group Members (Inactive)
+
+* Aboderin Emmanuel Eriifeoluwa
+* Abubakar Mamman Idris
+* Alemoh Favour Cecilia
+* Ayomide Happiness
+* Badmus Malik
+* Bryan Danielle
+* Elisha
+* Emmanuel Gabriel
+* Emmanuel Usang
+* Fadogba Oluwaseun Raymond
+* Jude Obuo Unah
+* Mcanthony
+* Muhammed Ahmed Adeiza
+* Olaniran James
+* Olayinka Kehinde
+* Tolulope Ojo
