@@ -1,9 +1,8 @@
 import { listEvents, checkIn } from '../api.js';
-import { getUser, renderNav } from '../session.js';
+import { loginUrl, syncSession } from '../session.js';
 import { el, clear, formatDate } from '../ui.js';
 
-renderNav(document.getElementById('nav'));
-
+const navEl = document.getElementById('nav');
 const statusEl = document.getElementById('status');
 const formEl = document.getElementById('checkin-form');
 const eventSelect = document.getElementById('event-select');
@@ -16,11 +15,11 @@ function showStatus(message, isError = false) {
 }
 
 async function init() {
-  const user = getUser();
+  const user = await syncSession(navEl);
   if (!user || user.role !== 'staff') {
     showStatus('Staff login required to scan tickets.', true);
     formEl.hidden = true;
-    resultEl.append(el('a', { href: '/login.html', text: 'Go to Log in' }));
+    resultEl.append(el('a', { href: loginUrl(), text: 'Go to Log in' }));
     return;
   }
 

@@ -28,8 +28,9 @@ async function request(path, { method = 'GET', body, auth = true } = {}) {
 
   if (!response.ok) {
     const err = data?.error || data;
-    if (response.status === 401 && err?.code === 'UNAUTHENTICATED') {
+    if (response.status === 401 && auth && getToken()) {
       clearSession();
+      window.dispatchEvent(new CustomEvent('session:expired'));
     }
     throw apiError(
       response.status,
@@ -132,8 +133,30 @@ export function pay(reference, paymentToken) {
   });
 }
 
+export function previewRefund(reference) {
+  return request(`/api/bookings/${encodeURIComponent(reference)}/refund-preview`);
+}
+
 export function cancelBooking(reference) {
   return request(`/api/bookings/${encodeURIComponent(reference)}/cancel`, {
+    method: 'POST',
+  });
+}
+
+// --- Waitlist ---
+export function joinWaitlist({ tierId, quantity = 1 }) {
+  return request('/api/waitlist', {
+    method: 'POST',
+    body: { tierId, quantity },
+  });
+}
+
+export function listMyWaitlist() {
+  return request('/api/waitlist');
+}
+
+export function acceptWaitlistOffer(entryId) {
+  return request(`/api/waitlist/${encodeURIComponent(entryId)}/accept`, {
     method: 'POST',
   });
 }

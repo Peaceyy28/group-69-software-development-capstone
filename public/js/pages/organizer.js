@@ -1,16 +1,17 @@
 import {
-  listMyEvents,
-  createEvent,
   addTier,
+  createEvent,
+  listMyEvents,
   publishEvent,
   unpublishEvent,
 } from '../api.js';
-import { getUser, renderNav } from '../session.js';
-import { el, clear, formatMoney, formatDate } from '../ui.js';
+import { loginUrl, syncSession } from '../session.js';
+import { clear, el, formatDate, formatMoney } from '../ui.js';
 
-renderNav(document.getElementById('nav'));
-
+const navEl = document.getElementById('nav');
 const statusEl = document.getElementById('status');
+const createSection = document.getElementById('create-event-section');
+const myEventsSection = document.getElementById('my-events-section');
 const eventsEl = document.getElementById('events-list');
 const createForm = document.getElementById('create-event-form');
 const createBtn = document.getElementById('create-event-btn');
@@ -44,7 +45,7 @@ function buildTierForm(eventId) {
   });
   const submitBtn = el('button', { type: 'submit', class: 'secondary', text: 'Add tier' });
 
-  const form = el('form', {
+  return el('form', {
     class: 'tier-form',
     onsubmit: async (e) => {
       e.preventDefault();
@@ -67,14 +68,12 @@ function buildTierForm(eventId) {
       }
     },
   }, [
-    el('h3', { text: 'Add ticket tier' }),
+    el('h4', { text: 'Add ticket tier' }),
     el('div', { class: 'field' }, [el('label', { for: nameId, text: 'Tier name' }), nameInput]),
     el('div', { class: 'field' }, [el('label', { for: priceId, text: 'Price (₦)' }), priceInput]),
     el('div', { class: 'field' }, [el('label', { for: capId, text: 'Capacity' }), capInput]),
     submitBtn,
   ]);
-
-  return form;
 }
 
 function buildEventCard(event) {
@@ -127,14 +126,27 @@ function buildEventCard(event) {
 
 async function loadEvents() {
   clear(eventsEl);
+  const user = await syncSession(navEl);
 
-  if (!getUser()) {
+  if (!user) {
+    createSection.hidden = true;
+    myEventsSection.hidden = true;
     showStatus('Please log in as an organizer to manage events.');
-    eventsEl.append(el('a', { href: '/login.html', text: 'Go to Log in' }));
+    statusEl.append(' ', el('a', { href: loginUrl(), text: 'Go to Log in' }));
     return;
   }
 
+  if (user.role !== 'organizer') {
+    createSection.hidden = true;
+    myEventsSection.hidden = true;
+    showStatus(`Signed in as ${user.role}. Organizer access is required to manage events.`, true);
+    return;
+  }
+
+  createSection.hidden = false;
+  myEventsSection.hidden = false;
   showStatus('Loading your events...');
+
   try {
     const data = await listMyEvents();
     const events = Array.isArray(data) ? data : (data.events || []);

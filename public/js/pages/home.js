@@ -1,8 +1,8 @@
 import * as api from '../api.js';
 import { el, clear, formatMoney, formatDate } from '../ui.js';
-import { renderNav } from '../session.js';
+import { syncSession } from '../session.js';
 
-renderNav(document.getElementById('nav'));
+syncSession(document.getElementById('nav'));
 
 const form = document.querySelector('#filters');
 const list = document.querySelector('#events');
