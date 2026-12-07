@@ -12,16 +12,24 @@ const signupForm = document.getElementById('signup-form');
 const signupBtn = document.getElementById('signup-btn');
 
 const params = new URLSearchParams(window.location.search);
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function safeNextUrl() {
   const next = params.get('next');
-  if (!next || !next.startsWith('/') || next.startsWith('//')) return null;
-  return next;
+  if (!next || next.includes('\\')) return null;
+  try {
+    const url = new URL(next, window.location.origin);
+    if (url.origin !== window.location.origin) return null;
+    if (url.pathname === '/login.html' || url.pathname === '/login') return null;
+    return `${url.pathname}${url.search}${url.hash}`;
+  } catch {
+    return null;
+  }
 }
 
-function showStatus(message, isError = false) {
+function showStatus(message, tone = 'muted') {
   statusEl.textContent = message;
-  statusEl.className = isError ? 'error' : 'muted';
+  statusEl.className = tone;
 }
 
 function setMode(mode) {
@@ -31,8 +39,11 @@ function setMode(mode) {
 
   tabLogin.classList.toggle('active', !isSignup);
   tabLogin.setAttribute('aria-selected', String(!isSignup));
+  tabLogin.tabIndex = isSignup ? -1 : 0;
+
   tabSignup.classList.toggle('active', isSignup);
   tabSignup.setAttribute('aria-selected', String(isSignup));
+  tabSignup.tabIndex = isSignup ? 0 : -1;
 
   loginForm.hidden = isSignup;
   signupForm.hidden = !isSignup;
@@ -51,9 +62,17 @@ function redirectAfterAuth(user) {
 tabLogin.addEventListener('click', () => setMode('login'));
 tabSignup.addEventListener('click', () => setMode('signup'));
 
-if (params.get('mode') === 'signup') {
-  setMode('signup');
+for (const tab of [tabLogin, tabSignup]) {
+  tab.addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    e.preventDefault();
+    const nextTab = tab === tabLogin ? tabSignup : tabLogin;
+    setMode(nextTab === tabSignup ? 'signup' : 'login');
+    nextTab.focus();
+  });
 }
+
+setMode(params.get('mode') === 'signup' ? 'signup' : 'login');
 
 loginForm.addEventListener('submit', async (event) => {
   event.preventDefault();
@@ -61,8 +80,12 @@ loginForm.addEventListener('submit', async (event) => {
   const email = String(data.get('email') || '').trim();
   const password = String(data.get('password') || '');
 
-  if (!email || !password) {
-    showStatus('Please enter both your email and password.', true);
+  if (!EMAIL_RE.test(email)) {
+    showStatus('Please enter a valid email address.', 'error');
+    return;
+  }
+  if (!password) {
+    showStatus('Please enter your password.', 'error');
     return;
   }
 
@@ -74,7 +97,7 @@ loginForm.addEventListener('submit', async (event) => {
     saveSession(result);
     redirectAfterAuth(result.user);
   } catch (err) {
-    showStatus(err.message || 'Login failed', true);
+    showStatus(err.message || 'Login failed', 'error');
     loginBtn.disabled = false;
   }
 });
@@ -87,12 +110,16 @@ signupForm.addEventListener('submit', async (event) => {
   const password = String(data.get('password') || '');
   const role = String(data.get('role') || 'attendee');
 
-  if (!name || !email) {
-    showStatus('Please fill in your name and email.', true);
+  if (!name) {
+    showStatus('Please enter your full name.', 'error');
+    return;
+  }
+  if (!EMAIL_RE.test(email)) {
+    showStatus('Please enter a valid email address.', 'error');
     return;
   }
   if (password.length < 8) {
-    showStatus('Password must be at least 8 characters.', true);
+    showStatus('Password must be at least 8 characters.', 'error');
     return;
   }
 
@@ -104,7 +131,7 @@ signupForm.addEventListener('submit', async (event) => {
     saveSession(result);
     redirectAfterAuth(result.user);
   } catch (err) {
-    showStatus(err.message || 'Sign up failed', true);
+    showStatus(err.message || 'Sign up failed', 'error');
     signupBtn.disabled = false;
   }
 });

@@ -27,7 +27,7 @@
 
         <p id="status" role="status" aria-live="polite" class="status"></p>
 
-        <form id="login-form" novalidate>
+        <form id="login-form" role="tabpanel" aria-labelledby="tab-login" novalidate>
           <div class="field">
             <label for="login-email">Email</label>
             <input id="login-email" name="email" type="email" required autocomplete="email" placeholder="you@example.com">
@@ -39,7 +39,7 @@
           <button id="login-btn" type="submit" class="primary">Log in</button>
         </form>
 
-        <form id="signup-form" hidden novalidate>
+        <form id="signup-form" role="tabpanel" aria-labelledby="tab-signup" hidden novalidate>
           <div class="field">
             <label for="signup-name">Full name</label>
             <input id="signup-name" name="name" type="text" required autocomplete="name" placeholder="Ada Lovelace">

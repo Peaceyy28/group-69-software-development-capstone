@@ -53,9 +53,19 @@ function navLink(href, text) {
   return el('a', props);
 }
 
+let activeNavContainer = null;
+let expiryListenerAttached = false;
+
 // Renders a clean, role-appropriate top navigation bar (no developer clutter).
 export function renderNav(container) {
   if (!container) return;
+  activeNavContainer = container;
+  if (!expiryListenerAttached) {
+    expiryListenerAttached = true;
+    window.addEventListener('session:expired', () => {
+      if (activeNavContainer) renderNav(activeNavContainer);
+    });
+  }
   clear(container);
 
   const user = getUser();
@@ -105,6 +115,7 @@ function ensureFooter() {
 }
 
 // Verifies any stored token with /api/auth/me so stale sessions after server restart are cleared.
+// On transient network/5xx failures, keeps the cached user instead of falsely logging out.
 export async function syncSession(navContainer) {
   renderNav(navContainer);
   if (!getToken()) return null;
@@ -121,7 +132,8 @@ export async function syncSession(navContainer) {
     if (err.status === 401) {
       clearSession();
       renderNav(navContainer);
+      return null;
     }
-    return null;
+    return getUser();
   }
 }

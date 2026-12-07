@@ -23,6 +23,10 @@
   box-sizing: border-box;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 html,
 body {
   min-height: 100%;
@@ -387,6 +391,10 @@ button:disabled {
   margin: 8px 0 0;
 }
 
+.form-feedback-full {
+  flex-basis: 100%;
+}
+
 .badge {
   display: inline-block;
   padding: 3px 10px;
@@ -458,8 +466,20 @@ button:disabled {
   margin-bottom: 0;
 }
 
-.tier-form input[type='number'] {
+.tier-form input.qty-input {
   width: 6.5rem;
+}
+
+.tier-section-heading {
+  margin: 14px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.card .tier-form {
+  margin-top: 8px;
+  padding-top: 0;
+  border-top: none;
 }
 
 #checkout {

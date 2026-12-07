@@ -23,7 +23,11 @@ async function request(path, { method = 'GET', body, auth = true } = {}) {
   let data = null;
   const contentType = response.headers.get('content-type') || '';
   if (contentType.includes('application/json')) {
-    data = await response.json();
+    try {
+      data = await response.json();
+    } catch {
+      data = null;
+    }
   }
 
   if (!response.ok) {
@@ -64,13 +68,15 @@ export function getMe() {
 }
 
 // --- Events (Public & Organizer) ---
-export function listEvents({ q = '', city = '', maxPriceCents, onlyAvailable = false, sort = 'date' } = {}) {
+export function listEvents({ q = '', city = '', maxPriceCents, onlyAvailable = false, sort = 'date', limit, offset } = {}) {
   const params = new URLSearchParams();
   if (q.trim()) params.set('q', q.trim());
   if (city) params.set('city', city);
   if (Number.isFinite(maxPriceCents)) params.set('maxPriceCents', String(maxPriceCents));
   if (onlyAvailable) params.set('onlyAvailable', 'true');
   if (sort) params.set('sort', sort);
+  if (Number.isInteger(limit) && limit > 0) params.set('limit', String(limit));
+  if (Number.isInteger(offset) && offset >= 0) params.set('offset', String(offset));
 
   const query = params.toString();
   return request(`/api/events${query ? `?${query}` : ''}`);

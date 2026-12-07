@@ -55,7 +55,7 @@ async function showEvent(notice) {
       el('h2', { text: 'Select tickets' }),
       el('ul', { class: 'tier-list' }, event.tiers.map((tier) => tierRow(event, tier))),
     ]),
-    el('section', { id: 'checkout', 'aria-live': 'polite' }),
+    el('section', { id: 'checkout' }),
   );
 }
 
@@ -67,6 +67,7 @@ function tierRow(event, tier) {
 
   const input = el('input', {
     id: inputId,
+    class: 'qty-input',
     name: 'quantity',
     type: 'number',
     min: 1,
@@ -121,8 +122,12 @@ function tierRow(event, tier) {
           el('a', { href: '/tickets.html', text: 'View my waitlist' }),
         );
       } catch (error) {
-        message.className = 'error';
-        message.textContent = error.message;
+        if (error.status === 401) {
+          showAuthPrompt(message, 'Your session ended.');
+        } else {
+          message.className = 'error';
+          message.textContent = error.message;
+        }
         button.disabled = false;
       }
       return;
@@ -130,6 +135,7 @@ function tierRow(event, tier) {
 
     try {
       const booking = await api.createBooking({ tierId: tier.id, quantity });
+      button.disabled = false;
       showCheckout(event, tier, booking);
     } catch (error) {
       if (error.code === 'SOLD_OUT') {
@@ -161,6 +167,7 @@ function tierRow(event, tier) {
 }
 
 function showCheckout(event, tier, booking) {
+  clearInterval(countdownTimer);
   const checkout = document.querySelector('#checkout');
   clear(checkout);
 
@@ -180,10 +187,10 @@ function showCheckout(event, tier, booking) {
     payButton,
   ]);
 
-  // The server creates a 15-minute hold from createdAt.
-  const holdUntil = booking.holdUntil
+  const parsedHold = booking.holdUntil
     ? new Date(booking.holdUntil).getTime()
     : new Date(booking.createdAt).getTime() + HOLD_DURATION_MS;
+  const holdUntil = Number.isFinite(parsedHold) ? parsedHold : Date.now() + HOLD_DURATION_MS;
   let expired = false;
 
   function tick() {
@@ -212,8 +219,13 @@ function showCheckout(event, tier, booking) {
       clearInterval(countdownTimer);
       showConfirmation(event, tier, paid);
     } catch (error) {
-      errorBox.textContent =
-        error.code === 'PAYMENT_DECLINED' ? 'Your card was declined. You can try again.' : `Payment failed: ${error.message}`;
+      if (error.status === 401) {
+        clearInterval(countdownTimer);
+        showAuthPrompt(errorBox, 'Your session ended.');
+      } else {
+        errorBox.textContent =
+          error.code === 'PAYMENT_DECLINED' ? 'Your card was declined. You can try again.' : `Payment failed: ${error.message}`;
+      }
       payButton.disabled = false;
     }
   });
