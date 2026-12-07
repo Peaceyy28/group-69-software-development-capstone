@@ -190,19 +190,21 @@ The server's database lives in `data/ticketing.db` (set `DATABASE_PATH` to use a
 
 ### Other Assigned Group Members (Inactive)
 
-* Aboderin Emmanuel Eriifeoluwa
-* Abubakar Mamman Idris
-* Alemoh Favour Cecilia
-* Ayomide Happiness
-* Badmus Malik
-* Bryan Danielle
-* Elisha
-* Emmanuel Gabriel
-* Emmanuel Usang
-* Fadogba Oluwaseun Raymond
-* Jude Obuo Unah
-* Mcanthony
-* Muhammed Ahmed Adeiza
-* Olaniran James
-* Olayinka Kehinde
-* Tolulope Ojo
+| Name | Email |
+| :--- | :--- |
+| Aboderin Emmanuel Eriifeoluwa | emmabode2009@gmail.com |
+| Abubakar Mamman Idris | abubakarmammanidris@gmail.com |
+| Alemoh Favour Cecilia | favourcecilia81@gmail.com |
+| Ayomide Happiness | ayomidehappiness02@gmail.com |
+| Badmus Malik | badmusmalik590@gmail.com |
+| Bryan Danielle | bryandanielle869@gmail.com |
+| Elisha | elipeter.9.9.9.9@gmail.com |
+| Emmanuel Gabriel | gabrielemmanueltobi@gmail.com |
+| Emmanuel Usang | emmanuelusang60@gmail.com |
+| Fadogba Oluwaseun Raymond | officialkingray12@gmail.com |
+| Jude Obuo Unah | unahojude@gmail.com |
+| Mcanthony | chiemekemcanthony@gmail.com |
+| Muhammed Ahmed Adeiza | uthmanhakim67@gmail.com |
+| Olaniran James | jamesolaniran78@gmail.com |
+| Olayinka Kehinde | kehindeolayinka039@gmail.com |
+| Tolulope Ojo | tolulop1@gmail.com |
