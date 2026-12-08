@@ -185,6 +185,28 @@ The server's database lives in `data/ticketing.db` (set `DATABASE_PATH` to use a
 
 | Name | GitHub Handle (if applicable) | Role / Contributions |
 | :--- | :--- | :--- |
-| George Adeh | `@georgeadeh` | Group Lead — Backend API, Build 9 QR Tickets & Check-In, React/MUI Frontend, CI/CD & Documentation |
-| Oluwanifemi Peace | `@Peaceyy28` | Frontend Structure, Vanilla HTML/CSS/JS UI (`public/`), Authentication & Role-Based Login |
-| [Member 3 Name] | `@[handle]` or `N/A` | [e.g., QA Testing / UI Review / Presentation] |
+| George Adeh | `@georgeadeh` | Group Lead – Backend API, Build 9 QR Tickets & Check-In, React/MUI Frontend, CI/CD & Documentation |
+| Ayobami Emmanuel Omolusi | `@Ayobamiemmanuel` | Build 8 Refund Policy (S09), Build 9 CI Workflow (S16) & Testing |
+| Oluborode Kehinde Matthew | `N/A` | Project Collaboration, Testing & Review |
+| Oluwanifemi Peace Ojewusi | `@Peaceyy28` | Frontend Structure, Vanilla HTML/CSS/JS UI (`public/`), Authentication & Role-Based Login |
+
+### Other Assigned Group Members (Inactive)
+
+| Name | Email |
+| :--- | :--- |
+| Aboderin Emmanuel Eriifeoluwa | emmabode2009@gmail.com |
+| Abubakar Mamman Idris | abubakarmammanidris@gmail.com |
+| Alemoh Favour Cecilia | favourcecilia81@gmail.com |
+| Ayomide Happiness | ayomidehappiness02@gmail.com |
+| Badmus Malik | badmusmalik590@gmail.com |
+| Bryan Danielle | bryandanielle869@gmail.com |
+| Elisha | elipeter.9.9.9.9@gmail.com |
+| Emmanuel Gabriel | gabrielemmanueltobi@gmail.com |
+| Emmanuel Usang | emmanuelusang60@gmail.com |
+| Fadogba Oluwaseun Raymond | officialkingray12@gmail.com |
+| Jude Obuo Unah | unahojude@gmail.com |
+| Mcanthony | chiemekemcanthony@gmail.com |
+| Muhammed Ahmed Adeiza | uthmanhakim67@gmail.com |
+| Olaniran James | jamesolaniran78@gmail.com |
+| Olayinka Kehinde | kehindeolayinka039@gmail.com |
+| Tolulope Ojo | tolulop1@gmail.com |
